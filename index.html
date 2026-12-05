@@ -119,6 +119,10 @@
       transition: opacity 0.15s ease, color 0.15s ease;
     }
 
+    .hide-pinyin .tile .pinyin-text {
+      display: none;
+    }
+
     .tile .gloss-text {
       font-size: 0.70rem;
       color: var(--gloss-color);
@@ -210,12 +214,12 @@
     <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Tap words in correct order:</p>
     <div class="sentence-zone" id="sentence-zone"></div>
 
-    <!-- Word Bank Header with Gloss & Reset -->
+    <!-- Word Bank Header with Gloss & Pinyin Toggles -->
     <div class="word-bank-header">
       <span style="font-size: 0.8rem; color: var(--text-muted);" id="word-bank-label">Current Clause Word Bank:</span>
       <div class="word-bank-actions">
         <button class="btn btn-sm" id="toggle-gloss-btn">🔤 Gloss: OFF</button>
-        <button class="btn btn-sm" id="reset-clause-btn">🔄 Clear Draft</button>
+        <button class="btn btn-sm active-toggle" id="toggle-pinyin-btn">拼音: ON</button>
       </div>
     </div>
     <div id="active-clause-hint" class="active-clause-hint"></div>
@@ -279,6 +283,7 @@
   let activeClauseTiles = [];
   let completedClausesMap = {};
   let showGloss = false;
+  let showPinyin = true;
 
   const gameCard = document.getElementById('game-card');
   const englishEl = document.getElementById('english-text');
@@ -293,7 +298,7 @@
   const nextSentenceBtn = document.getElementById('next-sentence-btn');
   const nextClauseBtn = document.getElementById('next-clause-btn');
   const prevClauseBtn = document.getElementById('prev-clause-btn');
-  const resetClauseBtn = document.getElementById('reset-clause-btn');
+  const togglePinyinBtn = document.getElementById('toggle-pinyin-btn');
   const toggleGlossBtn = document.getElementById('toggle-gloss-btn');
   const jsonToggle = document.getElementById('json-toggle');
   const jsonCard = document.getElementById('json-card');
@@ -538,7 +543,7 @@
         btn.setAttribute('disabled', 'true');
       } else {
         btn.onclick = (e) => {
-          e.stopPropagation(); // Prevent triggering word bank click handler
+          e.stopPropagation();
           handleTileClick(tileObj);
         };
       }
@@ -573,6 +578,17 @@
       gameCard.classList.remove('show-gloss');
       toggleGlossBtn.innerText = '🔤 Gloss: OFF';
       toggleGlossBtn.classList.remove('active-toggle');
+    }
+
+    // Pinyin state
+    if (showPinyin) {
+      gameCard.classList.remove('hide-pinyin');
+      togglePinyinBtn.innerText = '拼音: ON';
+      togglePinyinBtn.classList.add('active-toggle');
+    } else {
+      gameCard.classList.add('hide-pinyin');
+      togglePinyinBtn.innerText = '拼音: OFF';
+      togglePinyinBtn.classList.remove('active-toggle');
     }
 
     renderDots();
@@ -619,9 +635,9 @@
     }
   };
 
-  resetClauseBtn.onclick = () => {
-    delete completedClausesMap[currentClauseIdx];
-    loadClause(currentClauseIdx);
+  togglePinyinBtn.onclick = () => {
+    showPinyin = !showPinyin;
+    renderBoard();
   };
 
   nextSentenceBtn.onclick = () => {
