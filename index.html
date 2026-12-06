@@ -290,24 +290,22 @@
 <script>
   const rawDefaultData = [
     {
-      english: "I want to drink hot tea today because I have a cold.",
+      english: "The Modern Chinese Dictionary defines \"xiao jie\" as follows:",
       clauses: [
         {
-          english: "I want to drink hot tea today",
-          chinese: [ 
-            {word: "我", pinyin: "wǒ", gloss: "I"}, 
-            {word: "今天", pinyin: "jīn tiān", gloss: "today"}, 
-            {word: "想", pinyin: "xiǎng", gloss: "want"}, 
-            {word: "喝", pinyin: "hē", gloss: "drink"}, 
-            {word: "热茶", pinyin: "rè chá", gloss: "hot tea"} 
+          english: "The Modern Chinese Dictionary",
+          chinese: [
+            {word: "《现代汉语词典》", pinyin: "xiàndài hànyǔ cídiǎn", gloss: "Modern Chinese Dictionary"}
           ]
         },
         {
-          english: "because I have a cold.",
-          chinese: [ 
-            {word: "因为", pinyin: "yīn wèi", gloss: "because"}, 
-            {word: "我", pinyin: "wǒ", gloss: "I"}, 
-            {word: "感冒了", pinyin: "gǎn mào le", gloss: "catch cold"} 
+          english: "defines \"xiao jie\" as follows:",
+          chinese: [
+            {word: "对", pinyin: "duì", gloss: "towards / regarding"},
+            {word: "“小姐”", pinyin: "xiǎojiě", gloss: "\"miss / young lady\""},
+            {word: "是", pinyin: "shì", gloss: "is"},
+            {word: "这样", pinyin: "zhèyàng", gloss: "like this"},
+            {word: "解释的：", pinyin: "jiěshì de", gloss: "explained"}
           ]
         }
       ]
@@ -347,12 +345,49 @@
   const loadJsonBtn = document.getElementById('load-json-btn');
   const clearJsonBtn = document.getElementById('clear-json-btn');
 
+  // Punctuation set (book titles, quotes, colons, commas, periods, etc.)
+  const PUNCTUATION_RE = /[《》“”‘’'"：；，。！？、…—·()（）【】〈〉《》「」『』.,!?;:()\[\]{}\-—–…]/;
+
+  function isPunctuation(ch) {
+    return PUNCTUATION_RE.test(ch);
+  }
+
   function getToneFromSyllable(s) {
-    if (/[āēīōūǖĀĒĪŌŪǕ]/.test(s)) return 1;
-    if (/[áéíóúǘÁÉÍÓÚǗ]/.test(s)) return 2;
-    if (/[ǎěǐǒǔǚǍĚǏǑǓǙ]/.test(s)) return 3;
-    if (/[àèìòùǜÀÈÌÒÙǛ]/.test(s)) return 4;
-    return 0;
+    if (!s) return 0;
+    if (/[āēīōūǖĀĒĪŌŪǕ]/.test(s)) return 1; // Blue
+    if (/[áéíóúǘÁÉÍÓÚǗ]/.test(s)) return 2; // Green
+    if (/[ǎěǐǒǔǚǍĚǏǑǓǙ]/.test(s)) return 3; // Orange
+    if (/[àèìòùǜÀÈÌÒÙǛ]/.test(s)) return 4; // Red
+    return 0; // Silver / Neutral
+  }
+
+  // Splits joined or space-separated Pinyin into individual syllables
+  function extractSyllables(pinyinStr, expectedHanziCount) {
+    if (!pinyinStr) return [];
+    const cleaned = pinyinStr.replace(PUNCTUATION_RE, ' ').trim();
+    if (!cleaned) return [];
+
+    const spaceParts = cleaned.split(/\s+/).filter(Boolean);
+    const result = [];
+
+    // Match Pinyin syllable structure (initials + vowel nuclei with tone marks + optional n/ng/r)
+    const syllableRegex = /(?:zh|ch|sh|[bpmfdtnlgkhjqxzcsryw])?(?:[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜaeiouvüü̈]+)(?:n(?:g)?|r)?/gi;
+
+    for (const part of spaceParts) {
+      const matches = part.match(syllableRegex);
+      if (matches && matches.length > 0) {
+        result.push(...matches);
+      } else {
+        result.push(part);
+      }
+    }
+
+    // If count still doesn't match and spaceParts equals Hanzi count, use spaceParts
+    if (expectedHanziCount && result.length !== expectedHanziCount && spaceParts.length === expectedHanziCount) {
+      return spaceParts;
+    }
+
+    return result;
   }
 
   function getToneColorVar(tone) {
@@ -454,28 +489,35 @@
   function createTileElement(tileObj, isLocked = false) {
     const el = document.createElement('div');
     el.className = `tile ${isLocked ? 'locked' : ''}`;
-    
+
+    const chars = Array.from(tileObj.word || '');
+    const hanziChars = chars.filter(ch => !isPunctuation(ch));
+    const syllables = extractSyllables(tileObj.pinyin || '', hanziChars.length);
+
     if (tileObj.pinyin) {
       const pinyinSpan = document.createElement('span');
       pinyinSpan.className = 'pinyin-text';
-      pinyinSpan.innerText = tileObj.pinyin;
+      pinyinSpan.innerText = tileObj.pinyin.replace(PUNCTUATION_RE, '').trim() || tileObj.pinyin;
       el.appendChild(pinyinSpan);
     }
 
     const charContainer = document.createElement('div');
     charContainer.className = 'char-container';
 
-    const chars = Array.from(tileObj.word || '');
-    const syllables = (tileObj.pinyin || '').trim().split(/\s+/);
-
-    chars.forEach((char, idx) => {
+    let hanziIndex = 0;
+    chars.forEach((char) => {
       const charSpan = document.createElement('span');
       charSpan.className = 'char-text';
       charSpan.innerText = char;
 
-      const syllable = syllables[idx] || syllables[0] || '';
-      const tone = getToneFromSyllable(syllable);
-      charSpan.style.color = getToneColorVar(tone);
+      if (isPunctuation(char)) {
+        charSpan.style.color = 'var(--tone-0)';
+      } else {
+        const syllable = syllables[hanziIndex] || '';
+        const tone = getToneFromSyllable(syllable);
+        charSpan.style.color = getToneColorVar(tone);
+        hanziIndex++;
+      }
 
       charContainer.appendChild(charSpan);
     });
