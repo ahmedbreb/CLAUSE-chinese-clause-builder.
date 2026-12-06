@@ -78,8 +78,8 @@
     .clause-group.completed { background: rgba(16, 185, 129, 0.15); border: 1px solid var(--success); }
 
     /* Word Bank Header */
-    .word-bank-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-    .word-bank-actions { display: flex; gap: 6px; }
+    .word-bank-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 8px; }
+    .word-bank-actions { display: flex; gap: 6px; flex-wrap: wrap; }
     
     /* Tiny Active Clause Hint right above word bank */
     .active-clause-hint {
@@ -171,6 +171,55 @@
     .word-bank.clickable-reset { cursor: pointer; border: 1px dashed rgba(16, 185, 129, 0.4); }
     .word-bank.clickable-reset:hover { background: rgba(16, 185, 129, 0.05); }
 
+    /* Focus / Hide-Everything Mode */
+    body.focus-mode {
+      align-items: center;
+    }
+    body.focus-mode header,
+    body.focus-mode .progress-bar,
+    body.focus-mode #english-text,
+    body.focus-mode #clause-tracker,
+    body.focus-mode #sentence-zone-label,
+    body.focus-mode #sentence-zone,
+    body.focus-mode #word-bank-label,
+    body.focus-mode #word-bank,
+    body.focus-mode .controls,
+    body.focus-mode #json-card,
+    body.focus-mode #toggle-gloss-btn,
+    body.focus-mode #toggle-pinyin-btn {
+      display: none !important;
+    }
+    body.focus-mode #game-card {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      padding: 28px 20px;
+    }
+    body.focus-mode .word-bank-header {
+      width: 100%;
+      justify-content: center;
+      order: 2;
+      margin-bottom: 0;
+    }
+    body.focus-mode #active-clause-hint {
+      display: block !important;
+      order: 1;
+      font-size: 1.15rem;
+      font-style: normal;
+      font-weight: 600;
+      color: #f8fafc;
+      opacity: 1;
+      text-align: center;
+      margin-bottom: 4px;
+      padding: 10px 14px;
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-radius: 8px;
+      width: 100%;
+    }
+
     /* Controls */
     .controls { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
     .btn { background: var(--tile-bg); color: var(--text); border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; font-size: 0.9rem; }
@@ -211,13 +260,14 @@
       <div id="clause-tracker-list"></div>
     </div>
 
-    <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Tap words in correct order:</p>
+    <p id="sentence-zone-label" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Tap words in correct order:</p>
     <div class="sentence-zone" id="sentence-zone"></div>
 
-    <!-- Word Bank Header with Gloss & Pinyin Toggles -->
+    <!-- Word Bank Header with Focus, Gloss & Pinyin Toggles -->
     <div class="word-bank-header">
       <span style="font-size: 0.8rem; color: var(--text-muted);" id="word-bank-label">Current Clause Word Bank:</span>
       <div class="word-bank-actions">
+        <button class="btn btn-sm" id="toggle-focus-btn">🙈 Focus: OFF</button>
         <button class="btn btn-sm" id="toggle-gloss-btn">🔤 Gloss: OFF</button>
         <button class="btn btn-sm active-toggle" id="toggle-pinyin-btn">拼音: ON</button>
       </div>
@@ -284,6 +334,7 @@
   let completedClausesMap = {};
   let showGloss = false;
   let showPinyin = true;
+  let focusMode = false;
 
   const gameCard = document.getElementById('game-card');
   const englishEl = document.getElementById('english-text');
@@ -298,6 +349,7 @@
   const nextSentenceBtn = document.getElementById('next-sentence-btn');
   const nextClauseBtn = document.getElementById('next-clause-btn');
   const prevClauseBtn = document.getElementById('prev-clause-btn');
+  const toggleFocusBtn = document.getElementById('toggle-focus-btn');
   const togglePinyinBtn = document.getElementById('toggle-pinyin-btn');
   const toggleGlossBtn = document.getElementById('toggle-gloss-btn');
   const jsonToggle = document.getElementById('json-toggle');
@@ -492,7 +544,9 @@
     }
 
     const activeClauseObj = currentSentence.clauses[currentClauseIdx];
-    activeClauseHint.innerText = `🎯 Target Clause: "${activeClauseObj.english}"`;
+    activeClauseHint.innerText = focusMode
+      ? activeClauseObj.english
+      : `🎯 Target Clause: "${activeClauseObj.english}"`;
     activeClauseHint.style.display = 'block';
 
     // 1. Render all clauses in sentence zone
@@ -569,6 +623,17 @@
       nextClauseBtn.style.display = 'none';
     }
 
+    // Focus / Hide-Everything state
+    if (focusMode) {
+      document.body.classList.add('focus-mode');
+      toggleFocusBtn.innerText = '👁️ Focus: ON';
+      toggleFocusBtn.classList.add('active-toggle');
+    } else {
+      document.body.classList.remove('focus-mode');
+      toggleFocusBtn.innerText = '🙈 Focus: OFF';
+      toggleFocusBtn.classList.remove('active-toggle');
+    }
+
     // Gloss state
     if (showGloss) {
       gameCard.classList.add('show-gloss');
@@ -633,6 +698,11 @@
     if (currentClauseIdx > 0) {
       loadClause(currentClauseIdx - 1);
     }
+  };
+
+  toggleFocusBtn.onclick = () => {
+    focusMode = !focusMode;
+    renderBoard();
   };
 
   togglePinyinBtn.onclick = () => {
