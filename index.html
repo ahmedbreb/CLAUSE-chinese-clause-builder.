@@ -326,6 +326,7 @@
   let showGloss = false;
   let showPinyin = true;
   let focusMode = false;
+  let savedScrollY = 0;
 
   const gameCard = document.getElementById('game-card');
   const englishEl = document.getElementById('english-text');
@@ -610,6 +611,22 @@
     sentenceZone.scrollTop = sentenceZone.scrollHeight;
   }
 
+  function setFocusMode(nextState) {
+    if (nextState === focusMode) return;
+    if (nextState) {
+      savedScrollY = window.scrollY;
+      focusMode = true;
+      renderBoard();
+      window.scrollTo(0, 0);
+    } else {
+      focusMode = false;
+      renderBoard();
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: savedScrollY, behavior: 'instant' });
+      });
+    }
+  }
+
   function handleTileClick(tileObj) {
     const currentSentence = sentences[currentIdx];
     const expectedWordObj = currentSentence.clauses[currentClauseIdx].chinese[currentWordInClauseIdx];
@@ -652,14 +669,12 @@
 
   toggleFocusBtn.onclick = (e) => {
     e.stopPropagation();
-    focusMode = !focusMode;
-    renderBoard();
+    setFocusMode(!focusMode);
   };
 
   document.addEventListener('click', () => {
     if (focusMode) {
-      focusMode = false;
-      renderBoard();
+      setFocusMode(false);
     }
   });
 
