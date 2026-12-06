@@ -43,21 +43,13 @@
     .dot.active { background: var(--accent); transform: scale(1.2); }
     .dot.done { background: var(--success); }
 
-    .english-prompt { font-size: 1.15rem; font-weight: 600; color: #f1f5f9; margin-bottom: 12px; }
+    .english-prompt { font-size: 1.15rem; font-weight: 600; color: #f1f5f9; margin-bottom: 16px; }
 
-    /* English Clause Correspondence Tracker */
-    .clause-tracker { display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; padding: 10px; background: rgba(15, 23, 42, 0.4); border-radius: 8px; border: 1px solid #334155; max-height: 150px; overflow-y: auto; }
-    .clause-tracker-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 2px; }
-    .english-clause-item { padding: 8px 12px; border-radius: 6px; font-size: 0.95rem; color: var(--text-muted); background: rgba(255,255,255,0.02); transition: all 0.2s; border-left: 3px solid transparent; }
-    .english-clause-item.upcoming { color: #cbd5e1; border-left-color: #475569; background: rgba(255,255,255,0.04); }
-    .english-clause-item.active { color: #ffffff; background: rgba(59, 130, 246, 0.15); border-left-color: var(--accent); font-weight: 600; box-shadow: 0 2px 8px rgba(59,130,246,0.1); }
-    .english-clause-item.completed { color: #a7f3d0; background: rgba(16, 185, 129, 0.1); border-left-color: var(--success); opacity: 0.8; }
-
-    /* Sentence Build Area - Fixed height with auto-scroll */
+    /* Sentence Build Area - Expanded height with auto-scroll */
     .sentence-zone { 
-      height: 130px; 
-      min-height: 130px; 
-      max-height: 130px; 
+      height: 210px; 
+      min-height: 210px; 
+      max-height: 210px; 
       overflow-y: auto; 
       border: 2px dashed #475569; 
       border-radius: 10px; 
@@ -175,11 +167,11 @@
     /* Focus / Hide-Everything Mode */
     body.focus-mode {
       align-items: center;
+      cursor: pointer;
     }
     body.focus-mode header,
     body.focus-mode .progress-bar,
     body.focus-mode #english-text,
-    body.focus-mode #clause-tracker,
     body.focus-mode #sentence-zone-label,
     body.focus-mode #sentence-zone,
     body.focus-mode #word-bank,
@@ -260,12 +252,6 @@
 
     <div class="english-prompt" id="english-text">Loading...</div>
 
-    <!-- Visual Clause Correspondence Tracker -->
-    <div class="clause-tracker" id="clause-tracker" style="display: none;">
-      <div class="clause-tracker-title">Clause Breakdown & Navigation:</div>
-      <div id="clause-tracker-list"></div>
-    </div>
-
     <p id="sentence-zone-label" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Tap words in correct order:</p>
     <div class="sentence-zone" id="sentence-zone"></div>
 
@@ -343,8 +329,6 @@
 
   const gameCard = document.getElementById('game-card');
   const englishEl = document.getElementById('english-text');
-  const clauseTracker = document.getElementById('clause-tracker');
-  const clauseTrackerList = document.getElementById('clause-tracker-list');
   const activeClauseHint = document.getElementById('active-clause-hint');
   const sentenceZone = document.getElementById('sentence-zone');
   const wordBankEl = document.getElementById('word-bank');
@@ -439,12 +423,6 @@
     counterEl.innerText = `Sentence ${index + 1} of ${sentences.length}`;
     englishEl.innerText = item.english;
 
-    if (item.clauses && item.clauses.length > 1) {
-      clauseTracker.style.display = 'flex';
-    } else {
-      clauseTracker.style.display = 'none';
-    }
-
     loadClause(0);
   }
 
@@ -470,32 +448,6 @@
 
     clauseWordBank = tiles.sort(() => Math.random() - 0.5);
     renderBoard();
-  }
-
-  function renderClauseTracker(item) {
-    clauseTrackerList.innerHTML = '';
-    item.clauses.forEach((cObj, idx) => {
-      const div = document.createElement('div');
-      div.className = 'english-clause-item';
-      
-      if (completedClausesMap[idx]) {
-        div.className += ' completed';
-        div.innerText = `✓ ${cObj.english}`;
-      } else if (idx === currentClauseIdx) {
-        div.className += ' active';
-        div.innerText = `▶ ${cObj.english} (Current)`;
-      } else {
-        div.className += ' upcoming';
-        div.innerText = `${idx + 1}. ${cObj.english}`;
-      }
-
-      div.style.cursor = 'pointer';
-      div.onclick = () => {
-        loadClause(idx);
-      };
-
-      clauseTrackerList.appendChild(div);
-    });
   }
 
   function createTileElement(tileObj, isLocked = false) {
@@ -542,10 +494,6 @@
   function renderBoard() {
     const currentSentence = sentences[currentIdx];
     sentenceZone.innerHTML = '';
-
-    if (currentSentence.clauses && currentSentence.clauses.length > 1) {
-      renderClauseTracker(currentSentence);
-    }
 
     const activeClauseObj = currentSentence.clauses[currentClauseIdx];
     activeClauseHint.innerText = focusMode
@@ -702,10 +650,18 @@
     }
   };
 
-  toggleFocusBtn.onclick = () => {
+  toggleFocusBtn.onclick = (e) => {
+    e.stopPropagation();
     focusMode = !focusMode;
     renderBoard();
   };
+
+  document.addEventListener('click', () => {
+    if (focusMode) {
+      focusMode = false;
+      renderBoard();
+    }
+  });
 
   togglePinyinBtn.onclick = () => {
     showPinyin = !showPinyin;
