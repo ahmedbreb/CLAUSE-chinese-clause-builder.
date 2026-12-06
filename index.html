@@ -78,8 +78,9 @@
     .clause-group.completed { background: rgba(16, 185, 129, 0.15); border: 1px solid var(--success); }
 
     /* Word Bank Header */
-    .word-bank-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 8px; }
-    .word-bank-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+    .word-bank-header { display: flex; width: 100%; margin-bottom: 6px; }
+    .word-bank-actions { display: flex; gap: 8px; width: 100%; }
+    .word-bank-actions .btn { flex: 1; text-align: center; }
     
     /* Tiny Active Clause Hint right above word bank */
     .active-clause-hint {
@@ -181,7 +182,6 @@
     body.focus-mode #clause-tracker,
     body.focus-mode #sentence-zone-label,
     body.focus-mode #sentence-zone,
-    body.focus-mode #word-bank-label,
     body.focus-mode #word-bank,
     body.focus-mode .controls,
     body.focus-mode #json-card,
@@ -202,6 +202,12 @@
       justify-content: center;
       order: 2;
       margin-bottom: 0;
+    }
+    body.focus-mode .word-bank-actions {
+      width: auto;
+    }
+    body.focus-mode .word-bank-actions .btn {
+      flex: initial;
     }
     body.focus-mode #active-clause-hint {
       display: block !important;
@@ -263,9 +269,8 @@
     <p id="sentence-zone-label" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 6px;">Tap words in correct order:</p>
     <div class="sentence-zone" id="sentence-zone"></div>
 
-    <!-- Word Bank Header with Focus, Gloss & Pinyin Toggles -->
+    <!-- Word Bank Header with Equal-Width Focus, Gloss & Pinyin Toggles -->
     <div class="word-bank-header">
-      <span style="font-size: 0.8rem; color: var(--text-muted);" id="word-bank-label">Current Clause Word Bank:</span>
       <div class="word-bank-actions">
         <button class="btn btn-sm" id="toggle-focus-btn">🙈 Focus: OFF</button>
         <button class="btn btn-sm" id="toggle-gloss-btn">🔤 Gloss: OFF</button>
@@ -343,7 +348,6 @@
   const activeClauseHint = document.getElementById('active-clause-hint');
   const sentenceZone = document.getElementById('sentence-zone');
   const wordBankEl = document.getElementById('word-bank');
-  const wordBankLabel = document.getElementById('word-bank-label');
   const counterEl = document.getElementById('sentence-counter');
   const dotsEl = document.getElementById('dots-container');
   const nextSentenceBtn = document.getElementById('next-sentence-btn');
@@ -577,14 +581,12 @@
 
     if (isClauseDone) {
       wordBankEl.classList.add('clickable-reset');
-      wordBankLabel.innerText = 'Current Clause Word Bank (Tap here to reset & practice again):';
       wordBankEl.onclick = () => {
         delete completedClausesMap[currentClauseIdx];
         loadClause(currentClauseIdx);
       };
     } else {
       wordBankEl.classList.remove('clickable-reset');
-      wordBankLabel.innerText = 'Current Clause Word Bank:';
       wordBankEl.onclick = null;
     }
 
