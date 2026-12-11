@@ -174,13 +174,14 @@
     .focus-reveal-zone {
       display: none;
       width: 100%;
-      min-height: 120px;
+      min-height: 130px;
       padding: 16px;
       background: rgba(15, 23, 42, 0.55);
       border: 2px dashed rgba(148, 163, 184, 0.35);
       border-radius: 10px;
       flex-wrap: wrap;
       gap: 8px;
+      align-content: flex-start;
       align-items: center;
       justify-content: center;
       cursor: pointer;
@@ -190,10 +191,10 @@
       font-size: 0.85rem;
       color: var(--text-muted);
       font-style: italic;
+      margin: auto;
     }
     .focus-controls {
       display: none;
-      width: 100%;
       gap: 10px;
       justify-content: center;
     }
@@ -202,7 +203,7 @@
       max-width: 240px;
     }
 
-    /* Focus Mode Layout - No flash or transitions */
+    /* Focus Mode Layout - Anchored controls, upward growth for long clauses */
     body.focus-mode {
       align-items: center;
       cursor: pointer;
@@ -219,12 +220,15 @@
       display: none !important;
     }
     body.focus-mode #game-card {
+      position: relative;
       width: 100%;
+      min-height: 300px;
       display: flex;
       flex-direction: column;
+      justify-content: flex-end;
       align-items: center;
-      gap: 16px;
-      padding: 28px 20px;
+      gap: 14px;
+      padding: 24px 20px 84px 20px;
       cursor: pointer;
       user-select: none;
       transition: none;
@@ -250,6 +254,10 @@
       order: 2;
     }
     body.focus-mode .focus-controls {
+      position: absolute;
+      bottom: 24px;
+      left: 20px;
+      right: 20px;
       display: flex;
       order: 3;
     }
@@ -302,8 +310,8 @@
     </div>
     <div id="active-clause-hint" class="active-clause-hint"></div>
 
-    <!-- Focus Mode Step-by-Step Sentence Reveal Zone & Controls -->
-    <div class="focus-reveal-zone" id="focus-reveal-zone" title="Tap to advance or reset"></div>
+    <!-- Focus Mode Step-by-Step Sentence Reveal Zone & Anchored Controls -->
+    <div class="focus-reveal-zone" id="focus-reveal-zone" title="Tap to advance or restart"></div>
     <div class="focus-controls" id="focus-controls">
       <button class="btn" id="focus-reset-btn">Reset</button>
       <button class="btn btn-primary" id="focus-next-word-btn">Next Word ➔</button>
@@ -596,9 +604,9 @@
     }
 
     focusResetBtn.disabled = focusRevealCount === 0;
-    focusNextWordBtn.disabled = focusRevealCount >= words.length;
+    focusNextWordBtn.disabled = words.length === 0;
     focusNextWordBtn.innerText = focusRevealCount >= words.length
-      ? '✓ End of Clause'
+      ? 'Restart ↻'
       : `Next Word ➔ (${focusRevealCount}/${words.length})`;
   }
 
@@ -744,11 +752,10 @@
     const words = currentSentence.clauses[currentClauseIdx].chinese || [];
     if (focusRevealCount < words.length) {
       focusRevealCount++;
-      renderBoard();
-    } else if (focusRevealCount > 0) {
+    } else {
       focusRevealCount = 0;
-      renderBoard();
     }
+    renderBoard();
   }
 
   function resetFocusWords() {
