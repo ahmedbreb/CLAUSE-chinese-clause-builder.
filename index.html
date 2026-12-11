@@ -215,8 +215,7 @@
     body.focus-mode #word-bank,
     body.focus-mode .controls,
     body.focus-mode #json-card,
-    body.focus-mode #toggle-gloss-btn,
-    body.focus-mode #toggle-pinyin-btn {
+    body.focus-mode .word-bank-header {
       display: none !important;
     }
     body.focus-mode #game-card {
@@ -253,18 +252,6 @@
     body.focus-mode .focus-controls {
       display: flex;
       order: 3;
-    }
-    body.focus-mode .word-bank-header {
-      width: 100%;
-      justify-content: center;
-      order: 4;
-      margin-bottom: 0;
-    }
-    body.focus-mode .word-bank-actions {
-      width: auto;
-    }
-    body.focus-mode .word-bank-actions .btn {
-      flex: initial;
     }
 
     /* Controls */
@@ -315,9 +302,10 @@
     </div>
     <div id="active-clause-hint" class="active-clause-hint"></div>
 
-    <!-- Focus Mode Step-by-Step Sentence Reveal Zone & Next Word Button -->
+    <!-- Focus Mode Step-by-Step Sentence Reveal Zone & Controls -->
     <div class="focus-reveal-zone" id="focus-reveal-zone" title="Tap to advance or reset"></div>
     <div class="focus-controls" id="focus-controls">
+      <button class="btn" id="focus-reset-btn">Reset</button>
       <button class="btn btn-primary" id="focus-next-word-btn">Next Word ➔</button>
     </div>
     
@@ -391,6 +379,7 @@
   const sentenceZone = document.getElementById('sentence-zone');
   const wordBankEl = document.getElementById('word-bank');
   const focusRevealZone = document.getElementById('focus-reveal-zone');
+  const focusResetBtn = document.getElementById('focus-reset-btn');
   const focusNextWordBtn = document.getElementById('focus-next-word-btn');
   const counterEl = document.getElementById('sentence-counter');
   const dotsEl = document.getElementById('dots-container');
@@ -606,6 +595,7 @@
       }
     }
 
+    focusResetBtn.disabled = focusRevealCount === 0;
     focusNextWordBtn.disabled = focusRevealCount >= words.length;
     focusNextWordBtn.innerText = focusRevealCount >= words.length
       ? '✓ End of Clause'
@@ -761,6 +751,13 @@
     }
   }
 
+  function resetFocusWords() {
+    if (focusRevealCount > 0) {
+      focusRevealCount = 0;
+      renderBoard();
+    }
+  }
+
   function handleTileClick(tileObj) {
     const currentSentence = sentences[currentIdx];
     const expectedWordObj = currentSentence.clauses[currentClauseIdx].chinese[currentWordInClauseIdx];
@@ -806,6 +803,11 @@
     setFocusMode(!focusMode);
   };
 
+  focusResetBtn.onclick = (e) => {
+    e.stopPropagation();
+    resetFocusWords();
+  };
+
   focusNextWordBtn.onclick = (e) => {
     e.stopPropagation();
     advanceFocusWord();
@@ -813,7 +815,11 @@
 
   gameCard.onclick = (e) => {
     if (!focusMode) return;
-    if (toggleFocusBtn.contains(e.target) || focusNextWordBtn.contains(e.target)) {
+    if (
+      toggleFocusBtn.contains(e.target) ||
+      focusNextWordBtn.contains(e.target) ||
+      focusResetBtn.contains(e.target)
+    ) {
       return;
     }
     advanceFocusWord();
