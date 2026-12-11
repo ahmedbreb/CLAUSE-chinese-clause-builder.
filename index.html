@@ -164,10 +164,46 @@
     .word-bank.clickable-reset { cursor: pointer; border: 1px dashed rgba(16, 185, 129, 0.4); }
     .word-bank.clickable-reset:hover { background: rgba(16, 185, 129, 0.05); }
 
-    /* Focus / Hide-Everything Mode */
+    /* Focus Step-by-Step Reveal Container (hidden outside focus mode) */
+    .focus-reveal-zone {
+      display: none;
+      width: 100%;
+      min-height: 120px;
+      padding: 16px;
+      background: rgba(15, 23, 42, 0.55);
+      border: 2px dashed rgba(96, 165, 250, 0.45);
+      border-radius: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .focus-reveal-zone:hover {
+      background: rgba(15, 23, 42, 0.75);
+      border-color: rgba(96, 165, 250, 0.75);
+    }
+    .focus-reveal-placeholder {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+    .focus-controls {
+      display: none;
+      width: 100%;
+      gap: 10px;
+      justify-content: center;
+    }
+    .focus-controls .btn {
+      flex: 1;
+      max-width: 240px;
+    }
+
+    /* Focus Mode Layout */
     body.focus-mode {
       align-items: center;
-      cursor: pointer;
     }
     body.focus-mode header,
     body.focus-mode .progress-bar,
@@ -189,18 +225,6 @@
       gap: 16px;
       padding: 28px 20px;
     }
-    body.focus-mode .word-bank-header {
-      width: 100%;
-      justify-content: center;
-      order: 2;
-      margin-bottom: 0;
-    }
-    body.focus-mode .word-bank-actions {
-      width: auto;
-    }
-    body.focus-mode .word-bank-actions .btn {
-      flex: initial;
-    }
     body.focus-mode #active-clause-hint {
       display: block !important;
       order: 1;
@@ -210,18 +234,39 @@
       color: #f8fafc;
       opacity: 1;
       text-align: center;
-      margin-bottom: 4px;
-      padding: 10px 14px;
+      margin-bottom: 0;
+      padding: 12px 16px;
       background: rgba(59, 130, 246, 0.12);
       border: 1px solid rgba(96, 165, 250, 0.35);
       border-radius: 8px;
       width: 100%;
+    }
+    body.focus-mode .focus-reveal-zone {
+      display: flex;
+      order: 2;
+    }
+    body.focus-mode .focus-controls {
+      display: flex;
+      order: 3;
+    }
+    body.focus-mode .word-bank-header {
+      width: 100%;
+      justify-content: center;
+      order: 4;
+      margin-bottom: 0;
+    }
+    body.focus-mode .word-bank-actions {
+      width: auto;
+    }
+    body.focus-mode .word-bank-actions .btn {
+      flex: initial;
     }
 
     /* Controls */
     .controls { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
     .btn { background: var(--tile-bg); color: var(--text); border: none; padding: 10px 16px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; font-size: 0.9rem; }
     .btn:hover { background: var(--tile-hover); }
+    .btn:disabled { opacity: 0.4; cursor: default; }
     .btn-sm { padding: 6px 12px; font-size: 0.8rem; }
     .btn.active-toggle { background: var(--accent); color: white; }
     .btn-primary { background: var(--accent); }
@@ -264,6 +309,12 @@
       </div>
     </div>
     <div id="active-clause-hint" class="active-clause-hint"></div>
+
+    <!-- Focus Mode Step-by-Step Sentence Reveal Zone & Next Word Button -->
+    <div class="focus-reveal-zone" id="focus-reveal-zone" title="Tap anywhere here to reset back before the first word"></div>
+    <div class="focus-controls" id="focus-controls">
+      <button class="btn btn-primary" id="focus-next-word-btn">Next Word ➔</button>
+    </div>
     
     <div class="word-bank" id="word-bank"></div>
 
@@ -290,22 +341,24 @@
 <script>
   const rawDefaultData = [
     {
-      english: "The Modern Chinese Dictionary defines \"xiao jie\" as follows:",
+      english: "I want to drink hot tea today because I have a cold.",
       clauses: [
         {
-          english: "The Modern Chinese Dictionary",
-          chinese: [
-            {word: "《现代汉语词典》", pinyin: "xiàndài hànyǔ cídiǎn", gloss: "Modern Chinese Dictionary"}
+          english: "I want to drink hot tea today",
+          chinese: [ 
+            {word: "我", pinyin: "wǒ", gloss: "I"}, 
+            {word: "今天", pinyin: "jīntiān", gloss: "today"}, 
+            {word: "想", pinyin: "xiǎng", gloss: "want"}, 
+            {word: "喝", pinyin: "hē", gloss: "drink"}, 
+            {word: "热茶", pinyin: "rèchá", gloss: "hot tea"} 
           ]
         },
         {
-          english: "defines \"xiao jie\" as follows:",
-          chinese: [
-            {word: "对", pinyin: "duì", gloss: "towards / regarding"},
-            {word: "“小姐”", pinyin: "xiǎojiě", gloss: "\"miss / young lady\""},
-            {word: "是", pinyin: "shì", gloss: "is"},
-            {word: "这样", pinyin: "zhèyàng", gloss: "like this"},
-            {word: "解释的：", pinyin: "jiěshì de", gloss: "explained"}
+          english: "because I have a cold.",
+          chinese: [ 
+            {word: "因为", pinyin: "yīnwèi", gloss: "because"}, 
+            {word: "我", pinyin: "wǒ", gloss: "I"}, 
+            {word: "感冒了", pinyin: "gǎnmàole", gloss: "catch cold"} 
           ]
         }
       ]
@@ -324,6 +377,7 @@
   let showGloss = false;
   let showPinyin = true;
   let focusMode = false;
+  let focusRevealCount = 0;
   let savedScrollY = 0;
 
   const gameCard = document.getElementById('game-card');
@@ -331,6 +385,8 @@
   const activeClauseHint = document.getElementById('active-clause-hint');
   const sentenceZone = document.getElementById('sentence-zone');
   const wordBankEl = document.getElementById('word-bank');
+  const focusRevealZone = document.getElementById('focus-reveal-zone');
+  const focusNextWordBtn = document.getElementById('focus-next-word-btn');
   const counterEl = document.getElementById('sentence-counter');
   const dotsEl = document.getElementById('dots-container');
   const nextSentenceBtn = document.getElementById('next-sentence-btn');
@@ -345,8 +401,7 @@
   const loadJsonBtn = document.getElementById('load-json-btn');
   const clearJsonBtn = document.getElementById('clear-json-btn');
 
-  // Punctuation set (book titles, quotes, colons, commas, periods, etc.)
-  const PUNCTUATION_RE = /[《》“”‘’'"：；，。！？、…—·()（）【】〈〉《》「」『』.,!?;:()\[\]{}\-—–…]/;
+  const PUNCTUATION_RE = /[《》“”‘’'"：；，。！？、…—·()（）【】〈〉「」『』.,!?;:()\[\]{}\-—–…]/;
 
   function isPunctuation(ch) {
     return PUNCTUATION_RE.test(ch);
@@ -354,14 +409,13 @@
 
   function getToneFromSyllable(s) {
     if (!s) return 0;
-    if (/[āēīōūǖĀĒĪŌŪǕ]/.test(s)) return 1; // Blue
-    if (/[áéíóúǘÁÉÍÓÚǗ]/.test(s)) return 2; // Green
-    if (/[ǎěǐǒǔǚǍĚǏǑǓǙ]/.test(s)) return 3; // Orange
-    if (/[àèìòùǜÀÈÌÒÙǛ]/.test(s)) return 4; // Red
-    return 0; // Silver / Neutral
+    if (/[āēīōūǖĀĒĪŌŪǕ]/.test(s)) return 1;
+    if (/[áéíóúǘÁÉÍÓÚǗ]/.test(s)) return 2;
+    if (/[ǎěǐǒǔǚǍĚǏǑǓǙ]/.test(s)) return 3;
+    if (/[àèìòùǜÀÈÌÒÙǛ]/.test(s)) return 4;
+    return 0;
   }
 
-  // Splits joined or space-separated Pinyin into individual syllables
   function extractSyllables(pinyinStr, expectedHanziCount) {
     if (!pinyinStr) return [];
     const cleaned = pinyinStr.replace(PUNCTUATION_RE, ' ').trim();
@@ -369,8 +423,6 @@
 
     const spaceParts = cleaned.split(/\s+/).filter(Boolean);
     const result = [];
-
-    // Match Pinyin syllable structure (initials + vowel nuclei with tone marks + optional n/ng/r)
     const syllableRegex = /(?:zh|ch|sh|[bpmfdtnlgkhjqxzcsryw])?(?:[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜaeiouvüü̈]+)(?:n(?:g)?|r)?/gi;
 
     for (const part of spaceParts) {
@@ -382,7 +434,6 @@
       }
     }
 
-    // If count still doesn't match and spaceParts equals Hanzi count, use spaceParts
     if (expectedHanziCount && result.length !== expectedHanziCount && spaceParts.length === expectedHanziCount) {
       return spaceParts;
     }
@@ -467,6 +518,7 @@
     currentWordInClauseIdx = 0;
     usedTileIds.clear();
     activeClauseTiles = [];
+    focusRevealCount = 0;
     nextClauseBtn.style.display = 'none';
 
     const currentSentence = sentences[currentIdx];
@@ -532,6 +584,27 @@
     }
 
     return el;
+  }
+
+  function renderFocusRevealZone(activeClauseObj) {
+    focusRevealZone.innerHTML = '';
+    const words = activeClauseObj.chinese || [];
+
+    if (focusRevealCount === 0) {
+      const placeholder = document.createElement('span');
+      placeholder.className = 'focus-reveal-placeholder';
+      placeholder.innerText = 'Press "Next Word ➔" to reveal word by word (tap here to reset)';
+      focusRevealZone.appendChild(placeholder);
+    } else {
+      for (let i = 0; i < focusRevealCount && i < words.length; i++) {
+        focusRevealZone.appendChild(createTileElement(words[i], false));
+      }
+    }
+
+    focusNextWordBtn.disabled = focusRevealCount >= words.length;
+    focusNextWordBtn.innerText = focusRevealCount >= words.length
+      ? '✓ End of Clause'
+      : `Next Word ➔ (${focusRevealCount}/${words.length})`;
   }
 
   function renderBoard() {
@@ -616,11 +689,12 @@
       nextClauseBtn.style.display = 'none';
     }
 
-    // Focus / Hide-Everything state
+    // Focus Mode state
     if (focusMode) {
       document.body.classList.add('focus-mode');
       toggleFocusBtn.innerText = '👁️ Focus: ON';
       toggleFocusBtn.classList.add('active-toggle');
+      renderFocusRevealZone(activeClauseObj);
     } else {
       document.body.classList.remove('focus-mode');
       toggleFocusBtn.innerText = '🙈 Focus: OFF';
@@ -657,6 +731,7 @@
     if (nextState === focusMode) return;
     if (nextState) {
       savedScrollY = window.scrollY;
+      focusRevealCount = 0;
       focusMode = true;
       renderBoard();
       window.scrollTo(0, 0);
@@ -709,16 +784,25 @@
     }
   };
 
-  toggleFocusBtn.onclick = (e) => {
-    e.stopPropagation();
+  toggleFocusBtn.onclick = () => {
     setFocusMode(!focusMode);
   };
 
-  document.addEventListener('click', () => {
-    if (focusMode) {
-      setFocusMode(false);
+  focusNextWordBtn.onclick = () => {
+    const currentSentence = sentences[currentIdx];
+    const words = currentSentence.clauses[currentClauseIdx].chinese || [];
+    if (focusRevealCount < words.length) {
+      focusRevealCount++;
+      renderBoard();
     }
-  });
+  };
+
+  focusRevealZone.onclick = () => {
+    if (focusRevealCount > 0) {
+      focusRevealCount = 0;
+      renderBoard();
+    }
+  };
 
   togglePinyinBtn.onclick = () => {
     showPinyin = !showPinyin;
