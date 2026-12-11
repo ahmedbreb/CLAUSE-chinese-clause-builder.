@@ -315,7 +315,7 @@
 </head>
 <body>
 
-<div class="container">
+<div class="container" id="main-container">
   <header>
     <h1>Chinese Clause Builder</h1>
     <p class="subtitle">Focus clause by clause & practice at your own pace!</p>
@@ -419,6 +419,7 @@
   let focusRevealCount = 0;
   let savedScrollY = 0;
 
+  const mainContainer = document.getElementById('main-container');
   const gameCard = document.getElementById('game-card');
   const englishEl = document.getElementById('english-text');
   const activeClauseHint = document.getElementById('active-clause-hint');
@@ -874,8 +875,9 @@
     advanceFocusWord();
   };
 
-  gameCard.onclick = (e) => {
+  gameCard.addEventListener('click', (e) => {
     if (!focusMode) return;
+    e.stopPropagation();
     if (
       toggleFocusBtn.contains(e.target) ||
       focusNextWordBtn.contains(e.target) ||
@@ -886,11 +888,15 @@
       return;
     }
     advanceFocusWord();
-  };
+  });
 
   document.addEventListener('click', (e) => {
     if (!focusMode) return;
-    if (!gameCard.contains(e.target)) {
+    const isOutsideCard =
+      e.target === document.body ||
+      e.target === document.documentElement ||
+      e.target === mainContainer;
+    if (isOutsideCard) {
       setFocusMode(false);
     }
   });
