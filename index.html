@@ -204,6 +204,7 @@
     /* Focus Mode Layout */
     body.focus-mode {
       align-items: center;
+      cursor: pointer;
     }
     body.focus-mode header,
     body.focus-mode .progress-bar,
@@ -744,6 +745,11 @@
     }
   }
 
+  function resetFocusReveal() {
+    focusRevealCount = 0;
+    renderBoard();
+  }
+
   function handleTileClick(tileObj) {
     const currentSentence = sentences[currentIdx];
     const expectedWordObj = currentSentence.clauses[currentClauseIdx].chinese[currentWordInClauseIdx];
@@ -784,11 +790,13 @@
     }
   };
 
-  toggleFocusBtn.onclick = () => {
+  toggleFocusBtn.onclick = (e) => {
+    e.stopPropagation();
     setFocusMode(!focusMode);
   };
 
-  focusNextWordBtn.onclick = () => {
+  focusNextWordBtn.onclick = (e) => {
+    e.stopPropagation();
     const currentSentence = sentences[currentIdx];
     const words = currentSentence.clauses[currentClauseIdx].chinese || [];
     if (focusRevealCount < words.length) {
@@ -797,12 +805,22 @@
     }
   };
 
-  focusRevealZone.onclick = () => {
-    if (focusRevealCount > 0) {
-      focusRevealCount = 0;
-      renderBoard();
-    }
+  focusRevealZone.onclick = (e) => {
+    e.stopPropagation();
+    resetFocusReveal();
   };
+
+  document.addEventListener('click', (e) => {
+    if (!focusMode) return;
+    if (
+      toggleFocusBtn.contains(e.target) ||
+      focusNextWordBtn.contains(e.target) ||
+      focusRevealZone.contains(e.target)
+    ) {
+      return;
+    }
+    setFocusMode(false);
+  });
 
   togglePinyinBtn.onclick = () => {
     showPinyin = !showPinyin;
