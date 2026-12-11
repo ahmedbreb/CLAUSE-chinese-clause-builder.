@@ -170,6 +170,35 @@
     .word-bank.clickable-reset { cursor: pointer; border: 1px dashed rgba(16, 185, 129, 0.4); }
     .word-bank.clickable-reset:hover { background: rgba(16, 185, 129, 0.05); }
 
+    /* Focus-only subtle top bar above English sentence */
+    .focus-top-bar {
+      display: none;
+      width: 100%;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: -6px;
+    }
+    .focus-ghost-btn {
+      background: transparent;
+      border: 1px solid rgba(148, 163, 184, 0.08);
+      color: rgba(148, 163, 184, 0.18);
+      font-size: 0.68rem;
+      font-weight: 500;
+      padding: 2px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      user-select: none;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    .focus-ghost-btn:hover {
+      color: rgba(148, 163, 184, 0.42);
+      border-color: rgba(148, 163, 184, 0.2);
+    }
+    .focus-ghost-btn.ghost-active {
+      color: rgba(148, 163, 184, 0.28);
+      border-color: rgba(148, 163, 184, 0.14);
+    }
+
     /* Focus Step-by-Step Reveal Container (hidden outside focus mode) */
     .focus-reveal-zone {
       display: none;
@@ -233,9 +262,12 @@
       user-select: none;
       transition: none;
     }
-    body.focus-mode #active-clause-hint {
-      display: block !important;
+    body.focus-mode .focus-top-bar {
+      display: flex;
       order: 1;
+    }
+    body.focus-mode #active-clause-hint {
+      order: 2;
       font-size: 1.15rem;
       font-style: normal;
       font-weight: 600;
@@ -249,9 +281,12 @@
       border-radius: 8px;
       width: 100%;
     }
+    body.focus-mode #active-clause-hint.focus-english-hidden {
+      display: none !important;
+    }
     body.focus-mode .focus-reveal-zone {
       display: flex;
-      order: 2;
+      order: 3;
     }
     body.focus-mode .focus-controls {
       position: absolute;
@@ -259,7 +294,7 @@
       left: 20px;
       right: 20px;
       display: flex;
-      order: 3;
+      order: 4;
     }
 
     /* Controls */
@@ -307,6 +342,12 @@
         <button class="btn btn-sm" id="toggle-focus-btn">🙈 Focus: OFF</button>
         <button class="btn btn-sm active-toggle" id="toggle-pinyin-btn">拼音: ON</button>
       </div>
+    </div>
+
+    <!-- Focus-Only Faint Toggles Above English Sentence -->
+    <div class="focus-top-bar" id="focus-top-bar">
+      <button type="button" class="focus-ghost-btn ghost-active" id="focus-toggle-english-btn">EN</button>
+      <button type="button" class="focus-ghost-btn ghost-active" id="focus-toggle-pinyin-btn">拼音</button>
     </div>
     <div id="active-clause-hint" class="active-clause-hint"></div>
 
@@ -377,6 +418,7 @@
   let completedClausesMap = {};
   let showGloss = false;
   let showPinyin = true;
+  let showFocusEnglish = true;
   let focusMode = false;
   let focusRevealCount = 0;
   let savedScrollY = 0;
@@ -384,6 +426,8 @@
   const gameCard = document.getElementById('game-card');
   const englishEl = document.getElementById('english-text');
   const activeClauseHint = document.getElementById('active-clause-hint');
+  const focusToggleEnglishBtn = document.getElementById('focus-toggle-english-btn');
+  const focusTogglePinyinBtn = document.getElementById('focus-toggle-pinyin-btn');
   const sentenceZone = document.getElementById('sentence-zone');
   const wordBankEl = document.getElementById('word-bank');
   const focusRevealZone = document.getElementById('focus-reveal-zone');
@@ -697,9 +741,13 @@
       document.body.classList.add('focus-mode');
       toggleFocusBtn.innerText = '👁️ Focus: ON';
       toggleFocusBtn.classList.remove('active-toggle');
+      activeClauseHint.classList.toggle('focus-english-hidden', !showFocusEnglish);
+      focusToggleEnglishBtn.classList.toggle('ghost-active', showFocusEnglish);
+      focusTogglePinyinBtn.classList.toggle('ghost-active', showPinyin);
       renderFocusRevealZone(activeClauseObj);
     } else {
       document.body.classList.remove('focus-mode');
+      activeClauseHint.classList.remove('focus-english-hidden');
       toggleFocusBtn.innerText = '🙈 Focus: OFF';
       toggleFocusBtn.classList.remove('active-toggle');
     }
@@ -810,6 +858,18 @@
     setFocusMode(!focusMode);
   };
 
+  focusToggleEnglishBtn.onclick = (e) => {
+    e.stopPropagation();
+    showFocusEnglish = !showFocusEnglish;
+    renderBoard();
+  };
+
+  focusTogglePinyinBtn.onclick = (e) => {
+    e.stopPropagation();
+    showPinyin = !showPinyin;
+    renderBoard();
+  };
+
   focusResetBtn.onclick = (e) => {
     e.stopPropagation();
     resetFocusWords();
@@ -825,7 +885,9 @@
     if (
       toggleFocusBtn.contains(e.target) ||
       focusNextWordBtn.contains(e.target) ||
-      focusResetBtn.contains(e.target)
+      focusResetBtn.contains(e.target) ||
+      focusToggleEnglishBtn.contains(e.target) ||
+      focusTogglePinyinBtn.contains(e.target)
     ) {
       return;
     }
