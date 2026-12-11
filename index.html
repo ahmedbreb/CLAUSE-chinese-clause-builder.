@@ -27,7 +27,13 @@
       --tone-0: #cbd5e1; /* Silver - Neutral / No Tone */
     }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
     body { background-color: var(--bg); color: var(--text); display: flex; justify-content: center; min-height: 100vh; padding: 20px; }
     .container { max-width: 700px; width: 100%; display: flex; flex-direction: column; gap: 20px; }
     
@@ -171,7 +177,7 @@
       min-height: 120px;
       padding: 16px;
       background: rgba(15, 23, 42, 0.55);
-      border: 2px dashed rgba(96, 165, 250, 0.45);
+      border: 2px dashed rgba(148, 163, 184, 0.35);
       border-radius: 10px;
       flex-wrap: wrap;
       gap: 8px;
@@ -179,11 +185,6 @@
       justify-content: center;
       cursor: pointer;
       user-select: none;
-      transition: background 0.15s, border-color 0.15s;
-    }
-    .focus-reveal-zone:hover {
-      background: rgba(15, 23, 42, 0.75);
-      border-color: rgba(96, 165, 250, 0.75);
     }
     .focus-reveal-placeholder {
       font-size: 0.85rem;
@@ -201,7 +202,7 @@
       max-width: 240px;
     }
 
-    /* Focus Mode Layout */
+    /* Focus Mode Layout - No flash or transitions */
     body.focus-mode {
       align-items: center;
       cursor: pointer;
@@ -225,6 +226,9 @@
       align-items: center;
       gap: 16px;
       padding: 28px 20px;
+      cursor: pointer;
+      user-select: none;
+      transition: none;
     }
     body.focus-mode #active-clause-hint {
       display: block !important;
@@ -237,8 +241,8 @@
       text-align: center;
       margin-bottom: 0;
       padding: 12px 16px;
-      background: rgba(59, 130, 246, 0.12);
-      border: 1px solid rgba(96, 165, 250, 0.35);
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 8px;
       width: 100%;
     }
@@ -312,7 +316,7 @@
     <div id="active-clause-hint" class="active-clause-hint"></div>
 
     <!-- Focus Mode Step-by-Step Sentence Reveal Zone & Next Word Button -->
-    <div class="focus-reveal-zone" id="focus-reveal-zone" title="Tap anywhere here to reset back before the first word"></div>
+    <div class="focus-reveal-zone" id="focus-reveal-zone" title="Tap to advance or reset"></div>
     <div class="focus-controls" id="focus-controls">
       <button class="btn btn-primary" id="focus-next-word-btn">Next Word ➔</button>
     </div>
@@ -594,7 +598,7 @@
     if (focusRevealCount === 0) {
       const placeholder = document.createElement('span');
       placeholder.className = 'focus-reveal-placeholder';
-      placeholder.innerText = 'Press "Next Word ➔" to reveal word by word (tap here to reset)';
+      placeholder.innerText = 'Tap anywhere inside this card to reveal the next word';
       focusRevealZone.appendChild(placeholder);
     } else {
       for (let i = 0; i < focusRevealCount && i < words.length; i++) {
@@ -694,7 +698,7 @@
     if (focusMode) {
       document.body.classList.add('focus-mode');
       toggleFocusBtn.innerText = '👁️ Focus: ON';
-      toggleFocusBtn.classList.add('active-toggle');
+      toggleFocusBtn.classList.remove('active-toggle');
       renderFocusRevealZone(activeClauseObj);
     } else {
       document.body.classList.remove('focus-mode');
@@ -745,9 +749,16 @@
     }
   }
 
-  function resetFocusReveal() {
-    focusRevealCount = 0;
-    renderBoard();
+  function advanceFocusWord() {
+    const currentSentence = sentences[currentIdx];
+    const words = currentSentence.clauses[currentClauseIdx].chinese || [];
+    if (focusRevealCount < words.length) {
+      focusRevealCount++;
+      renderBoard();
+    } else if (focusRevealCount > 0) {
+      focusRevealCount = 0;
+      renderBoard();
+    }
   }
 
   function handleTileClick(tileObj) {
@@ -797,29 +808,22 @@
 
   focusNextWordBtn.onclick = (e) => {
     e.stopPropagation();
-    const currentSentence = sentences[currentIdx];
-    const words = currentSentence.clauses[currentClauseIdx].chinese || [];
-    if (focusRevealCount < words.length) {
-      focusRevealCount++;
-      renderBoard();
-    }
+    advanceFocusWord();
   };
 
-  focusRevealZone.onclick = (e) => {
-    e.stopPropagation();
-    resetFocusReveal();
+  gameCard.onclick = (e) => {
+    if (!focusMode) return;
+    if (toggleFocusBtn.contains(e.target) || focusNextWordBtn.contains(e.target)) {
+      return;
+    }
+    advanceFocusWord();
   };
 
   document.addEventListener('click', (e) => {
     if (!focusMode) return;
-    if (
-      toggleFocusBtn.contains(e.target) ||
-      focusNextWordBtn.contains(e.target) ||
-      focusRevealZone.contains(e.target)
-    ) {
-      return;
+    if (!gameCard.contains(e.target)) {
+      setFocusMode(false);
     }
-    setFocusMode(false);
   });
 
   togglePinyinBtn.onclick = () => {
