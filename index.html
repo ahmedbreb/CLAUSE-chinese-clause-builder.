@@ -44,6 +44,18 @@
     .card { background: var(--card); border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); }
     
     .progress-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; font-size: 0.85rem; color: var(--text-muted); }
+    .progress-right { display: flex; align-items: center; gap: 10px; }
+    .tries-badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(248, 113, 113, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      display: none;
+    }
+    .tries-badge.visible { display: inline-block; }
     .dots { display: flex; gap: 6px; }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: #475569; }
     .dot.active { background: var(--accent); transform: scale(1.2); }
@@ -324,7 +336,10 @@
   <div class="card" id="game-card">
     <div class="progress-bar">
       <span id="sentence-counter">Sentence 1 of 10</span>
-      <div class="dots" id="dots-container"></div>
+      <div class="progress-right">
+        <span class="tries-badge" id="tries-badge"></span>
+        <div class="dots" id="dots-container"></div>
+      </div>
     </div>
 
     <div class="english-prompt" id="english-text">Loading...</div>
@@ -404,11 +419,14 @@
     }
   ];
 
+  const MAX_EXTRA_TRIES = 2;
+
   let sentences = [];
   let currentIdx = 0;
   
   let currentClauseIdx = 0;
   let currentWordInClauseIdx = 0;
+  let clauseWrongAttempts = 0;
   let clauseWordBank = [];
   let usedTileIds = new Set();
   let activeClauseTiles = [];
@@ -431,6 +449,7 @@
   const focusResetBtn = document.getElementById('focus-reset-btn');
   const focusNextWordBtn = document.getElementById('focus-next-word-btn');
   const counterEl = document.getElementById('sentence-counter');
+  const triesBadgeEl = document.getElementById('tries-badge');
   const dotsEl = document.getElementById('dots-container');
   const nextSentenceBtn = document.getElementById('next-sentence-btn');
   const nextClauseBtn = document.getElementById('next-clause-btn');
@@ -559,6 +578,7 @@
   function loadClause(cIdx) {
     currentClauseIdx = cIdx;
     currentWordInClauseIdx = 0;
+    clauseWrongAttempts = 0;
     usedTileIds.clear();
     activeClauseTiles = [];
     focusRevealCount = 0;
@@ -649,6 +669,17 @@
     focusNextWordBtn.innerText = focusRevealCount >= words.length
       ? 'Restart ↻'
       : `Next Word ➔ (${focusRevealCount}/${words.length})`;
+  }
+
+  function renderTriesBadge() {
+    const remaining = MAX_EXTRA_TRIES - clauseWrongAttempts;
+    if (clauseWrongAttempts > 0 && remaining > 0) {
+      triesBadgeEl.innerText = `${remaining} extra ${remaining === 1 ? 'try' : 'tries'} left`;
+      triesBadgeEl.classList.add('visible');
+    } else {
+      triesBadgeEl.innerText = '';
+      triesBadgeEl.classList.remove('visible');
+    }
   }
 
   function renderBoard() {
@@ -769,6 +800,7 @@
       togglePinyinBtn.classList.remove('active-toggle');
     }
 
+    renderTriesBadge();
     renderDots();
     sentenceZone.scrollTop = sentenceZone.scrollHeight;
   }
@@ -813,6 +845,7 @@
     const expectedWordObj = currentSentence.clauses[currentClauseIdx].chinese[currentWordInClauseIdx];
 
     if (tileObj.word === expectedWordObj.word) {
+      clauseWrongAttempts = 0;
       usedTileIds.add(tileObj.id);
       activeClauseTiles.push(tileObj);
       currentWordInClauseIdx++;
@@ -824,12 +857,19 @@
 
       renderBoard();
     } else {
+      sentenceZone.classList.remove('wrong');
+      void sentenceZone.offsetWidth;
       sentenceZone.classList.add('wrong');
       setTimeout(() => sentenceZone.classList.remove('wrong'), 400);
 
-      activeClauseTiles.forEach(t => usedTileIds.delete(t.id));
-      activeClauseTiles = [];
-      currentWordInClauseIdx = 0;
+      clauseWrongAttempts++;
+
+      if (clauseWrongAttempts > MAX_EXTRA_TRIES) {
+        activeClauseTiles.forEach(t => usedTileIds.delete(t.id));
+        activeClauseTiles = [];
+        currentWordInClauseIdx = 0;
+        clauseWrongAttempts = 0;
+      }
 
       renderBoard();
     }
