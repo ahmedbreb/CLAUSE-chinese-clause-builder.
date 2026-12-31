@@ -119,6 +119,11 @@
       justify-content: center;
       min-width: 48px;
     }
+    .tile.sweep-ring {
+      border-color: var(--success);
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.55), 0 0 14px rgba(16, 185, 129, 0.35);
+      transform: translateY(-2px);
+    }
     
     .tile .pinyin-text {
       font-size: 0.72rem;
@@ -189,6 +194,11 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: -6px;
+    }
+    .focus-top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
     .focus-ghost-btn {
       background: transparent;
@@ -356,10 +366,13 @@
       </div>
     </div>
 
-    <!-- Focus-Only Faint Word Gloss & Pinyin Toggles Above English Sentence -->
+    <!-- Focus-Only Faint Toggles Above English Sentence -->
     <div class="focus-top-bar" id="focus-top-bar">
       <button type="button" class="focus-ghost-btn" id="focus-toggle-gloss-btn">Gloss</button>
-      <button type="button" class="focus-ghost-btn ghost-active" id="focus-toggle-pinyin-btn">拼音</button>
+      <div class="focus-top-right">
+        <button type="button" class="focus-ghost-btn" id="focus-toggle-sweep-btn">Sweep</button>
+        <button type="button" class="focus-ghost-btn ghost-active" id="focus-toggle-pinyin-btn">拼音</button>
+      </div>
     </div>
     <div id="active-clause-hint" class="active-clause-hint"></div>
 
@@ -435,6 +448,10 @@
   let showPinyin = true;
   let focusMode = false;
   let focusRevealCount = 0;
+  let sweepMode = false;
+  let sweepStarted = false;
+  let sweepRound = 0;
+  let sweepCursor = 0;
   let savedScrollY = 0;
 
   const mainContainer = document.getElementById('main-container');
@@ -442,6 +459,7 @@
   const englishEl = document.getElementById('english-text');
   const activeClauseHint = document.getElementById('active-clause-hint');
   const focusToggleGlossBtn = document.getElementById('focus-toggle-gloss-btn');
+  const focusToggleSweepBtn = document.getElementById('focus-toggle-sweep-btn');
   const focusTogglePinyinBtn = document.getElementById('focus-toggle-pinyin-btn');
   const sentenceZone = document.getElementById('sentence-zone');
   const wordBankEl = document.getElementById('word-bank');
@@ -575,6 +593,12 @@
     loadClause(0);
   }
 
+  function resetSweepState() {
+    sweepStarted = false;
+    sweepRound = 0;
+    sweepCursor = 0;
+  }
+
   function loadClause(cIdx) {
     currentClauseIdx = cIdx;
     currentWordInClauseIdx = 0;
@@ -582,6 +606,7 @@
     usedTileIds.clear();
     activeClauseTiles = [];
     focusRevealCount = 0;
+    resetSweepState();
     nextClauseBtn.style.display = 'none';
 
     const currentSentence = sentences[currentIdx];
@@ -652,6 +677,37 @@
   function renderFocusRevealZone(activeClauseObj) {
     focusRevealZone.innerHTML = '';
     const words = activeClauseObj.chinese || [];
+
+    if (sweepMode) {
+      if (!sweepStarted) {
+        const placeholder = document.createElement('span');
+        placeholder.className = 'focus-reveal-placeholder';
+        placeholder.innerText = 'Tap to start Round 1 with the green ring';
+        focusRevealZone.appendChild(placeholder);
+      } else {
+        const visibleCount = Math.min(sweepRound + 1, words.length);
+        for (let i = 0; i < visibleCount; i++) {
+          const tileEl = createTileElement(words[i], false);
+          if (i === sweepCursor) {
+            tileEl.classList.add('sweep-ring');
+          }
+          focusRevealZone.appendChild(tileEl);
+        }
+      }
+
+      focusResetBtn.disabled = !sweepStarted;
+      focusNextWordBtn.disabled = words.length === 0;
+      const isFinishedAllRounds =
+        sweepStarted &&
+        sweepRound >= words.length - 1 &&
+        sweepCursor >= words.length - 1;
+      focusNextWordBtn.innerText = isFinishedAllRounds
+        ? 'Restart ↻'
+        : sweepStarted
+          ? `Sweep ➔ (R${sweepRound + 1}/${words.length} · ${sweepCursor + 1}/${sweepRound + 1})`
+          : `Start Sweep ➔ (0/${words.length})`;
+      return;
+    }
 
     if (focusRevealCount === 0) {
       const placeholder = document.createElement('span');
@@ -770,6 +826,7 @@
       toggleFocusBtn.innerText = '👁️ Focus: ON';
       toggleFocusBtn.classList.remove('active-toggle');
       focusToggleGlossBtn.classList.toggle('ghost-active', showGloss);
+      focusToggleSweepBtn.classList.toggle('ghost-active', sweepMode);
       focusTogglePinyinBtn.classList.toggle('ghost-active', showPinyin);
       renderFocusRevealZone(activeClauseObj);
     } else {
@@ -810,6 +867,7 @@
     if (nextState) {
       savedScrollY = window.scrollY;
       focusRevealCount = 0;
+      resetSweepState();
       focusMode = true;
       renderBoard();
       window.scrollTo(0, 0);
@@ -825,6 +883,25 @@
   function advanceFocusWord() {
     const currentSentence = sentences[currentIdx];
     const words = currentSentence.clauses[currentClauseIdx].chinese || [];
+    if (words.length === 0) return;
+
+    if (sweepMode) {
+      if (!sweepStarted) {
+        sweepStarted = true;
+        sweepRound = 0;
+        sweepCursor = 0;
+      } else if (sweepCursor < sweepRound) {
+        sweepCursor++;
+      } else if (sweepRound < words.length - 1) {
+        sweepRound++;
+        sweepCursor = 0;
+      } else {
+        resetSweepState();
+      }
+      renderBoard();
+      return;
+    }
+
     if (focusRevealCount < words.length) {
       focusRevealCount++;
     } else {
@@ -834,6 +911,14 @@
   }
 
   function resetFocusWords() {
+    if (sweepMode) {
+      if (sweepStarted) {
+        resetSweepState();
+        renderBoard();
+      }
+      return;
+    }
+
     if (focusRevealCount > 0) {
       focusRevealCount = 0;
       renderBoard();
@@ -899,6 +984,14 @@
     renderBoard();
   };
 
+  focusToggleSweepBtn.onclick = (e) => {
+    e.stopPropagation();
+    sweepMode = !sweepMode;
+    resetSweepState();
+    focusRevealCount = 0;
+    renderBoard();
+  };
+
   focusTogglePinyinBtn.onclick = (e) => {
     e.stopPropagation();
     showPinyin = !showPinyin;
@@ -923,6 +1016,7 @@
       focusNextWordBtn.contains(e.target) ||
       focusResetBtn.contains(e.target) ||
       focusToggleGlossBtn.contains(e.target) ||
+      focusToggleSweepBtn.contains(e.target) ||
       focusTogglePinyinBtn.contains(e.target)
     ) {
       return;
